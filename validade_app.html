@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Controle de Validade</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#f4f5f7;color:#1a1a1a;font-size:15px}
+.topbar{background:#1e3a5f;color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar h1{font-size:17px;font-weight:600}
+.topbar span{font-size:12px;opacity:.75}
+.nav{display:flex;background:#fff;border-bottom:1px solid #e0e0e0;overflow-x:auto;position:sticky;top:48px;z-index:99}
+.nav button{flex:1;min-width:70px;padding:10px 4px;border:none;background:none;font-size:12px;color:#666;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.nav button.active{color:#1e3a5f;border-bottom-color:#1e3a5f;font-weight:600}
+.page{display:none;padding:12px}
+.page.active{display:block}
+
+/* Cards */
+.card{background:#fff;border-radius:10px;padding:14px;margin-bottom:10px;border-left:4px solid #ccc}
+.card.ok{border-left-color:#22c55e}
+.card.warn{border-left-color:#f59e0b}
+.card.critical{border-left-color:#ef4444}
+.card.expired{border-left-color:#9b1c1c;background:#fff5f5}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.card-name{font-weight:600;font-size:14px;flex:1}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;white-space:nowrap;margin-left:8px}
+.badge.ok{background:#dcfce7;color:#166534}
+.badge.warn{background:#fef3c7;color:#92400e}
+.badge.critical{background:#fee2e2;color:#991b1b}
+.badge.expired{background:#9b1c1c;color:#fff}
+.card-info{font-size:12px;color:#555;display:flex;gap:12px;flex-wrap:wrap}
+.card-cat{font-size:11px;color:#888;margin-bottom:4px}
+.tag{background:#e8f0fb;color:#1e3a5f;font-size:11px;padding:1px 6px;border-radius:4px}
+.tag.quimico{background:#fdf2ff;color:#6b21a8}
+.fifo-badge{font-size:11px;background:#1e3a5f;color:#fff;padding:2px 7px;border-radius:4px;margin-left:6px}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat{background:#fff;border-radius:10px;padding:14px;text-align:center}
+.stat-num{font-size:28px;font-weight:700}
+.stat-label{font-size:11px;color:#666;margin-top:2px}
+.stat.ok .stat-num{color:#22c55e}
+.stat.warn .stat-num{color:#f59e0b}
+.stat.critical .stat-num{color:#ef4444}
+.stat.expired .stat-num{color:#9b1c1c}
+
+/* Form */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;font-weight:600;color:#444;margin-bottom:5px}
+.form-group input,.form-group select{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;background:#fff}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-primary{width:100%;padding:13px;background:#1e3a5f;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;margin-top:4px}
+.btn-danger{background:#ef4444;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer}
+.btn-outline{background:#fff;color:#1e3a5f;border:1px solid #1e3a5f;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer}
+
+/* Filters */
+.filters{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+.filter-btn{padding:6px 14px;border-radius:20px;border:1px solid #ddd;background:#fff;font-size:12px;cursor:pointer;white-space:nowrap}
+.filter-btn.active{background:#1e3a5f;color:#fff;border-color:#1e3a5f}
+
+/* Table / report */
+.report-table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;margin-bottom:16px}
+.report-table th{background:#1e3a5f;color:#fff;padding:10px 8px;font-size:12px;text-align:left}
+.report-table td{padding:9px 8px;font-size:12px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+.report-table tr:last-child td{border-bottom:none}
+
+/* Empty */
+.empty{text-align:center;color:#999;padding:40px 0;font-size:13px}
+
+/* Section title */
+.section-title{font-size:13px;font-weight:600;color:#666;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+
+/* FIFO highlight */
+.fifo-card{border:2px dashed #1e3a5f;background:#f0f5ff}
+
+/* Modal overlay */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px 16px 0 0;padding:20px;width:100%;max-height:80vh;overflow-y:auto}
+.modal h2{font-size:16px;font-weight:600;margin-bottom:16px}
+
+.report-btn{background:#fff;border:1px solid #ddd;border-radius:10px;padding:14px;margin-bottom:10px;width:100%;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;font-size:14px}
+.report-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>🏪 Controle de Validade</h1>
+    <span style="font-size:10px;opacity:.6">Desenvolvido por Gilnei Kuchnir</span>
+  </div>
+  <span id="hoje"></span>
+</div>
+
+<div class="nav">
+  <button class="active" onclick="goTo('dashboard')">Painel</button>
+  <button onclick="goTo('produtos')">Produtos</button>
+  <button onclick="goTo('fifo')">FIFO</button>
+  <button onclick="goTo('cadastro')">+ Cadastrar</button>
+  <button onclick="goTo('relatorios')">Relatórios</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="stats-grid" style="margin-top:4px">
+    <div class="stat ok"><div class="stat-num" id="s-ok">0</div><div class="stat-label">OK</div></div>
+    <div class="stat warn"><div class="stat-num" id="s-warn">0</div><div class="stat-label">Vence em 7 dias</div></div>
+    <div class="stat critical"><div class="stat-num" id="s-crit">0</div><div class="stat-label">Vence em 30 dias</div></div>
+    <div class="stat expired"><div class="stat-num" id="s-exp">0</div><div class="stat-label">Vencidos</div></div>
+  </div>
+
+  <div class="section-title">⚠️ Ação imediata</div>
+  <div id="dash-alertas"></div>
+
+  <div class="section-title">Próximos a vencer (30 dias)</div>
+  <div id="dash-prox"></div>
+</div>
+
+<!-- PRODUTOS -->
+<div class="page" id="page-produtos">
+  <div class="filters">
+    <button class="filter-btn active" onclick="setFilter('todos',this)">Todos</button>
+    <button class="filter-btn" onclick="setFilter('ok',this)">✅ OK</button>
+    <button class="filter-btn" onclick="setFilter('warn',this)">⚠️ 7 dias</button>
+    <button class="filter-btn" onclick="setFilter('critical',this)">🔶 30 dias</button>
+    <button class="filter-btn" onclick="setFilter('expired',this)">🔴 Vencidos</button>
+    <button class="filter-btn" onclick="setFilter('alimento',this)">🍎 Alimentos</button>
+    <button class="filter-btn" onclick="setFilter('quimico',this)">🧪 Químicos</button>
+  </div>
+  <div id="lista-produtos"></div>
+</div>
+
+<!-- FIFO -->
+<div class="page" id="page-fifo">
+  <p style="font-size:13px;color:#555;margin-bottom:12px">Produtos agrupados por nome, ordenados pelo lote mais antigo primeiro (FIFO).</p>
+  <div id="fifo-lista"></div>
+</div>
+
+<!-- CADASTRO -->
+<div class="page" id="page-cadastro">
+  <div style="display:flex;gap:8px;margin-bottom:14px">
+    <button class="btn-primary" onclick="iniciarScanner()" style="flex:1;padding:11px;display:flex;align-items:center;justify-content:center;gap:8px">
+      📷 Escanear código de barras
+    </button>
+  </div>
+  <div id="scanner-container" style="display:none;margin-bottom:14px;position:relative">
+    <video id="scanner-video" style="width:100%;border-radius:10px;background:#000;max-height:220px;object-fit:cover"></video>
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none">
+      <div style="width:220px;height:80px;border:2px solid #22c55e;border-radius:6px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)"></div>
+    </div>
+    <button onclick="pararScanner()" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer">✕ Fechar</button>
+  </div>
+  <div id="scanner-status" style="font-size:13px;color:#666;margin-bottom:10px;min-height:18px;text-align:center"></div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+    <div style="flex:1;height:1px;background:#e0e0e0"></div>
+    <span style="font-size:12px;color:#999">ou preencha manualmente</span>
+    <div style="flex:1;height:1px;background:#e0e0e0"></div>
+  </div>
+  <div class="form-group">
+    <label>Código de barras</label>
+    <input type="text" id="f-barcode" placeholder="EAN-13 ou EAN-8" oninput="buscarPorCodigo(this.value)">
+  </div>
+  <div class="form-group">
+    <label>Nome do produto</label>
+    <input type="text" id="f-nome" placeholder="Ex: Leite Integral 1L">
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label>Categoria</label>
+      <select id="f-cat">
+        <option value="alimento">🍎 Alimento</option>
+        <option value="quimico">🧪 Produto Químico</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Quantidade</label>
+      <input type="number" id="f-qtd" placeholder="0" min="1">
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label>Lote</label>
+      <input type="text" id="f-lote" placeholder="Ex: L2024-01">
+    </div>
+    <div class="form-group">
+      <label>Fornecedor</label>
+      <input type="text" id="f-forn" placeholder="Opcional">
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label>Data de entrada</label>
+      <input type="date" id="f-entrada">
+    </div>
+    <div class="form-group">
+      <label>Data de validade</label>
+      <input type="date" id="f-validade">
+    </div>
+  </div>
+  <div class="form-group">
+    <label>Localização (opcional)</label>
+    <input type="text" id="f-local" placeholder="Ex: Gôndola 3, Prateleira 2">
+  </div>
+  <button class="btn-primary" onclick="cadastrar()">✅ Cadastrar produto</button>
+  <div id="msg-cadastro" style="margin-top:10px;text-align:center;font-size:13px"></div>
+</div>
+
+<!-- RELATÓRIOS -->
+<div class="page" id="page-relatorios">
+  <button class="report-btn" onclick="gerarRelatorio('vencimento')">
+    <div class="report-icon" style="background:#fef3c7">⚠️</div>
+    <div><strong>Próximos ao vencimento</strong><br><span style="font-size:12px;color:#666">Itens que vencem em até 30 dias</span></div>
+  </button>
+  <button class="report-btn" onclick="gerarRelatorio('vencidos')">
+    <div class="report-icon" style="background:#fee2e2">🔴</div>
+    <div><strong>Itens vencidos</strong><br><span style="font-size:12px;color:#666">Para descarte imediato</span></div>
+  </button>
+  <button class="report-btn" onclick="gerarRelatorio('estoque')">
+    <div class="report-icon" style="background:#e0f2fe">📦</div>
+    <div><strong>Estoque por lote (FIFO)</strong><br><span style="font-size:12px;color:#666">Todos os lotes ordenados</span></div>
+  </button>
+  <button class="report-btn" onclick="gerarRelatorio('descarte')">
+    <div class="report-icon" style="background:#f3e8ff">🗑️</div>
+    <div><strong>Histórico de descartes</strong><br><span style="font-size:12px;color:#666">Itens removidos do estoque</span></div>
+  </button>
+  <button class="report-btn" onclick="gerarRelatorio('categoria')">
+    <div class="report-icon" style="background:#dcfce7">📊</div>
+    <div><strong>Resumo por categoria</strong><br><span style="font-size:12px;color:#666">Alimentos vs químicos</span></div>
+  </button>
+  <div id="relatorio-resultado"></div>
+</div>
+
+<!-- MODAL PRODUTO -->
+<div class="overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+document.getElementById('hoje').textContent = TODAY.toLocaleDateString('pt-BR');
+
+// --- Storage helpers ---
+async function salvar(k, v){ try{ await window.storage.set(k, JSON.stringify(v)) }catch(e){} }
+async function carregar(k){ try{ const r=await window.storage.get(k); return r?JSON.parse(r.value):null }catch(e){ return null } }
+
+let produtos=[], descartes=[], filterAtual='todos';
+
+async function init(){
+  produtos = (await carregar('produtos')) || defaultData();
+  descartes = (await carregar('descartes')) || [];
+  renderAll();
+}
+
+function defaultData(){
+  const d=(n)=>{ const x=new Date(TODAY); x.setDate(x.getDate()+n); return x.toISOString().split('T')[0] };
+  const e=(n)=>{ const x=new Date(TODAY); x.setDate(x.getDate()-n); return x.toISOString().split('T')[0] };
+  return [
+    {id:1,nome:'Leite Integral 1L',cat:'alimento',qtd:24,lote:'L001',forn:'Laticínios SP',entrada:e(30),validade:d(5),local:'Gôndola 1'},
+    {id:2,nome:'Leite Integral 1L',cat:'alimento',qtd:12,lote:'L002',forn:'Laticínios SP',entrada:e(10),validade:d(20),local:'Gôndola 1'},
+    {id:3,nome:'Iogurte Natural',cat:'alimento',qtd:8,lote:'Y001',forn:'Nestlé',entrada:e(5),validade:d(-3),local:'Gôndola 2'},
+    {id:4,nome:'Detergente Multiuso',cat:'quimico',qtd:30,lote:'Q001',forn:'Química BR',entrada:e(60),validade:d(180),local:'Corredor 5'},
+    {id:5,nome:'Desinfetante Pinho',cat:'quimico',qtd:15,lote:'Q002',forn:'CleanMax',entrada:e(20),validade:d(25),local:'Corredor 5'},
+    {id:6,nome:'Queijo Mussarela',cat:'alimento',qtd:5,lote:'Q010',forn:'Frios Bom',entrada:e(2),validade:d(10),local:'Câmara Fria'},
+  ];
+}
+
+function diasParaVencer(val){
+  const v=new Date(val+'T00:00:00'); return Math.ceil((v-TODAY)/(86400000));
+}
+
+function status(p){
+  const d=diasParaVencer(p.validade);
+  if(d<0) return 'expired';
+  if(d<=7) return 'warn';
+  if(d<=30) return 'critical';
+  return 'ok';
+}
+
+function badgeLabel(s,dias){
+  if(s==='expired') return `Vencido há ${Math.abs(dias)}d`;
+  if(s==='warn') return `Vence em ${dias}d`;
+  if(s==='critical') return `Vence em ${dias}d`;
+  return 'OK';
+}
+
+function cardHTML(p, showDescarte=true){
+  const s=status(p), d=diasParaVencer(p.validade);
+  return `<div class="card ${s}" onclick="abrirModal(${p.id})" style="cursor:pointer">
+    <div class="card-top">
+      <span class="card-name">${p.nome}</span>
+      <span class="badge ${s}">${badgeLabel(s,d)}</span>
+    </div>
+    <div class="card-cat"><span class="tag ${p.cat}">${p.cat==='alimento'?'🍎 Alimento':'🧪 Químico'}</span> ${p.local?`<span style="color:#999;font-size:11px">📍 ${p.local}</span>`:''}</div>
+    <div class="card-info">
+      <span>Lote: <b>${p.lote}</b></span>
+      <span>Qtd: <b>${p.qtd}</b></span>
+      <span>Val: <b>${new Date(p.validade+'T00:00:00').toLocaleDateString('pt-BR')}</b></span>
+    </div>
+  </div>`;
+}
+
+function renderAll(){
+  renderDash(); renderProdutos(); renderFifo();
+}
+
+function renderDash(){
+  const ok=produtos.filter(p=>status(p)==='ok').length;
+  const warn=produtos.filter(p=>status(p)==='warn').length;
+  const crit=produtos.filter(p=>status(p)==='critical').length;
+  const exp=produtos.filter(p=>status(p)==='expired').length;
+  document.getElementById('s-ok').textContent=ok;
+  document.getElementById('s-warn').textContent=warn;
+  document.getElementById('s-crit').textContent=crit;
+  document.getElementById('s-exp').textContent=exp;
+
+  const alertas=produtos.filter(p=>['warn','expired'].includes(status(p))).sort((a,b)=>diasParaVencer(a.validade)-diasParaVencer(b.validade));
+  document.getElementById('dash-alertas').innerHTML=alertas.length?alertas.map(p=>cardHTML(p)).join(''):'<div class="empty">Nenhum item crítico 🎉</div>';
+
+  const prox=produtos.filter(p=>status(p)==='critical').sort((a,b)=>diasParaVencer(a.validade)-diasParaVencer(b.validade));
+  document.getElementById('dash-prox').innerHTML=prox.length?prox.map(p=>cardHTML(p)).join(''):'<div class="empty">Nenhum item próximo ao vencimento</div>';
+}
+
+function renderProdutos(){
+  let lista=[...produtos];
+  if(filterAtual==='ok') lista=lista.filter(p=>status(p)==='ok');
+  else if(filterAtual==='warn') lista=lista.filter(p=>status(p)==='warn');
+  else if(filterAtual==='critical') lista=lista.filter(p=>status(p)==='critical');
+  else if(filterAtual==='expired') lista=lista.filter(p=>status(p)==='expired');
+  else if(filterAtual==='alimento') lista=lista.filter(p=>p.cat==='alimento');
+  else if(filterAtual==='quimico') lista=lista.filter(p=>p.cat==='quimico');
+  lista.sort((a,b)=>diasParaVencer(a.validade)-diasParaVencer(b.validade));
+  document.getElementById('lista-produtos').innerHTML=lista.length?lista.map(p=>cardHTML(p)).join(''):'<div class="empty">Nenhum produto encontrado</div>';
+}
+
+function renderFifo(){
+  const grupos={};
+  produtos.forEach(p=>{
+    if(!grupos[p.nome]) grupos[p.nome]=[];
+    grupos[p.nome].push(p);
+  });
+  let html='';
+  Object.entries(grupos).forEach(([nome,itens])=>{
+    itens.sort((a,b)=>new Date(a.entrada)-new Date(b.entrada));
+    html+=`<div class="section-title">${nome}</div>`;
+    itens.forEach((p,i)=>{
+      const d=diasParaVencer(p.validade), s=status(p);
+      html+=`<div class="card ${s} ${i===0?'fifo-card':''}" onclick="abrirModal(${p.id})" style="cursor:pointer">
+        <div class="card-top">
+          <span class="card-name">Lote ${p.lote} ${i===0?'<span class="fifo-badge">USAR PRIMEIRO</span>':''}</span>
+          <span class="badge ${s}">${badgeLabel(s,d)}</span>
+        </div>
+        <div class="card-info">
+          <span>Entrada: <b>${new Date(p.entrada+'T00:00:00').toLocaleDateString('pt-BR')}</b></span>
+          <span>Qtd: <b>${p.qtd}</b></span>
+          <span>Val: <b>${new Date(p.validade+'T00:00:00').toLocaleDateString('pt-BR')}</b></span>
+        </div>
+      </div>`;
+    });
+  });
+  document.getElementById('fifo-lista').innerHTML=html||'<div class="empty">Nenhum produto cadastrado</div>';
+}
+
+function setFilter(f, btn){
+  filterAtual=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderProdutos();
+}
+
+function goTo(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const btns=[...document.querySelectorAll('.nav button')];
+  const labels={dashboard:0,produtos:1,fifo:2,cadastro:3,relatorios:4};
+  if(labels[page]!==undefined) btns[labels[page]].classList.add('active');
+  if(page==='cadastro'){
+    const today=TODAY.toISOString().split('T')[0];
+    document.getElementById('f-entrada').value=today;
+    pararScanner();
+  }
+  if(page==='relatorios') document.getElementById('relatorio-resultado').innerHTML='';
+}
+
+async function cadastrar(){
+  const nome=document.getElementById('f-nome').value.trim();
+  const cat=document.getElementById('f-cat').value;
+  const qtd=parseInt(document.getElementById('f-qtd').value)||0;
+  const lote=document.getElementById('f-lote').value.trim();
+  const forn=document.getElementById('f-forn').value.trim();
+  const entrada=document.getElementById('f-entrada').value;
+  const validade=document.getElementById('f-validade').value;
+  const local=document.getElementById('f-local').value.trim();
+  const msg=document.getElementById('msg-cadastro');
+
+  if(!nome||!lote||!entrada||!validade||qtd<=0){
+    msg.style.color='#ef4444'; msg.textContent='Preencha todos os campos obrigatórios.'; return;
+  }
+  const id=Date.now();
+  produtos.push({id,nome,cat,qtd,lote,forn,entrada,validade,local});
+  await salvar('produtos',produtos);
+  renderAll();
+  msg.style.color='#22c55e'; msg.textContent='✅ Produto cadastrado com sucesso!';
+  ['f-nome','f-qtd','f-lote','f-forn','f-local'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-validade').value='';
+  setTimeout(()=>msg.textContent='',3000);
+}
+
+function abrirModal(id){
+  const p=produtos.find(x=>x.id===id); if(!p) return;
+  const s=status(p), d=diasParaVencer(p.validade);
+  document.getElementById('modal-content').innerHTML=`
+    <h2>${p.nome} <span class="badge ${s}">${badgeLabel(s,d)}</span></h2>
+    <table style="width:100%;font-size:14px;margin-bottom:16px">
+      <tr><td style="color:#666;padding:5px 0">Categoria</td><td style="text-align:right"><span class="tag ${p.cat}">${p.cat==='alimento'?'🍎 Alimento':'🧪 Químico'}</span></td></tr>
+      <tr><td style="color:#666;padding:5px 0">Lote</td><td style="text-align:right;font-weight:600">${p.lote}</td></tr>
+      <tr><td style="color:#666;padding:5px 0">Quantidade</td><td style="text-align:right;font-weight:600">${p.qtd} unid.</td></tr>
+      <tr><td style="color:#666;padding:5px 0">Fornecedor</td><td style="text-align:right">${p.forn||'—'}</td></tr>
+      <tr><td style="color:#666;padding:5px 0">Data de entrada</td><td style="text-align:right">${new Date(p.entrada+'T00:00:00').toLocaleDateString('pt-BR')}</td></tr>
+      <tr><td style="color:#666;padding:5px 0">Validade</td><td style="text-align:right;font-weight:600">${new Date(p.validade+'T00:00:00').toLocaleDateString('pt-BR')}</td></tr>
+      <tr><td style="color:#666;padding:5px 0">Localização</td><td style="text-align:right">${p.local||'—'}</td></tr>
+    </table>
+    <div style="display:flex;gap:10px">
+      <button class="btn-danger" onclick="descartar(${id})" style="flex:1;padding:11px">🗑️ Registrar descarte</button>
+      <button class="btn-outline" onclick="closeModal()" style="flex:1;padding:11px">Fechar</button>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modal-overlay'))
+    document.getElementById('modal-overlay').classList.remove('open');
+}
+
+async function descartar(id){
+  const p=produtos.find(x=>x.id===id); if(!p) return;
+  descartes.push({...p, dataDescarte: TODAY.toISOString().split('T')[0]});
+  produtos=produtos.filter(x=>x.id!==id);
+  await salvar('produtos',produtos);
+  await salvar('descartes',descartes);
+  renderAll();
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function gerarRelatorio(tipo){
+  const res=document.getElementById('relatorio-resultado');
+  let html='<div style="margin-top:16px">';
+
+  if(tipo==='vencimento'){
+    const lista=produtos.filter(p=>['warn','critical'].includes(status(p))).sort((a,b)=>diasParaVencer(a.validade)-diasParaVencer(b.validade));
+    html+=`<div class="section-title">Próximos ao vencimento (${lista.length})</div>`;
+    if(!lista.length){ html+='<div class="empty">Nenhum item</div>'; }
+    else html+=`<table class="report-table"><tr><th>Produto</th><th>Lote</th><th>Qtd</th><th>Validade</th><th>Dias</th></tr>${lista.map(p=>`<tr><td>${p.nome}</td><td>${p.lote}</td><td>${p.qtd}</td><td>${new Date(p.validade+'T00:00:00').toLocaleDateString('pt-BR')}</td><td style="color:${status(p)==='warn'?'#ef4444':'#f59e0b'};font-weight:700">${diasParaVencer(p.validade)}d</td></tr>`).join('')}</table>`;
+  }
+  else if(tipo==='vencidos'){
+    const lista=produtos.filter(p=>status(p)==='expired').sort((a,b)=>diasParaVencer(a.validade)-diasParaVencer(b.validade));
+    html+=`<div class="section-title">Itens vencidos (${lista.length})</div>`;
+    if(!lista.length){ html+='<div class="empty">Nenhum item vencido 🎉</div>'; }
+    else html+=`<table class="report-table"><tr><th>Produto</th><th>Lote</th><th>Qtd</th><th>Vencimento</th><th>Há</th></tr>${lista.map(p=>`<tr style="background:#fff5f5"><td>${p.nome}</td><td>${p.lote}</td><td>${p.qtd}</td><td>${new Date(p.validade+'T00:00:00').toLocaleDateString('pt-BR')}</td><td style="color:#9b1c1c;font-weight:700">${Math.abs(diasParaVencer(p.validade))}d</td></tr>`).join('')}</table>`;
+  }
+  else if(tipo==='estoque'){
+    const sorted=[...produtos].sort((a,b)=>new Date(a.entrada)-new Date(b.entrada));
+    html+=`<div class="section-title">Estoque por lote — FIFO (${sorted.length})</div>`;
+    if(!sorted.length){ html+='<div class="empty">Nenhum produto</div>'; }
+    else html+=`<table class="report-table"><tr><th>Produto</th><th>Lote</th><th>Entrada</th><th>Validade</th><th>Qtd</th></tr>${sorted.map(p=>`<tr><td>${p.nome}</td><td><b>${p.lote}</b></td><td>${new Date(p.entrada+'T00:00:00').toLocaleDateString('pt-BR')}</td><td>${new Date(p.validade+'T00:00:00').toLocaleDateString('pt-BR')}</td><td>${p.qtd}</td></tr>`).join('')}</table>`;
+  }
+  else if(tipo==='descarte'){
+    html+=`<div class="section-title">Histórico de descartes (${descartes.length})</div>`;
+    if(!descartes.length){ html+='<div class="empty">Nenhum descarte registrado</div>'; }
+    else html+=`<table class="report-table"><tr><th>Produto</th><th>Lote</th><th>Qtd</th><th>Descartado em</th></tr>${descartes.map(p=>`<tr><td>${p.nome}</td><td>${p.lote}</td><td>${p.qtd}</td><td>${new Date(p.dataDescarte+'T00:00:00').toLocaleDateString('pt-BR')}</td></tr>`).join('')}</table>`;
+  }
+  else if(tipo==='categoria'){
+    const alim=produtos.filter(p=>p.cat==='alimento');
+    const quim=produtos.filter(p=>p.cat==='quimico');
+    const resumo=(lista)=>({
+      total:lista.length,
+      ok:lista.filter(p=>status(p)==='ok').length,
+      warn:lista.filter(p=>status(p)==='warn').length,
+      crit:lista.filter(p=>status(p)==='critical').length,
+      exp:lista.filter(p=>status(p)==='expired').length,
+      qtd:lista.reduce((a,p)=>a+p.qtd,0)
+    });
+    const ra=resumo(alim), rq=resumo(quim);
+    html+=`<div class="section-title">Resumo por categoria</div>
+    <table class="report-table">
+      <tr><th>Categoria</th><th>Lotes</th><th>Qtd total</th><th style="color:#22c55e">OK</th><th style="color:#f59e0b">7d</th><th style="color:#ef4444">30d</th><th style="color:#9b1c1c">Venc.</th></tr>
+      <tr><td>🍎 Alimentos</td><td>${ra.total}</td><td>${ra.qtd}</td><td>${ra.ok}</td><td>${ra.warn}</td><td>${ra.crit}</td><td>${ra.exp}</td></tr>
+      <tr><td>🧪 Químicos</td><td>${rq.total}</td><td>${rq.qtd}</td><td>${rq.ok}</td><td>${rq.warn}</td><td>${rq.crit}</td><td>${rq.exp}</td></tr>
+    </table>`;
+  }
+  html+='</div>';
+  res.innerHTML=html;
+}
+
+// --- Barcode scanner ---
+let scannerStream=null, scannerInterval=null, barcodeDetector=null;
+
+async function iniciarScanner(){
+  const container=document.getElementById('scanner-container');
+  const video=document.getElementById('scanner-video');
+  const status=document.getElementById('scanner-status');
+
+  if(!('BarcodeDetector' in window)){
+    status.style.color='#ef4444';
+    status.textContent='⚠️ Seu navegador não suporta leitura de código de barras. Digite o código manualmente.';
+    return;
+  }
+  try{
+    barcodeDetector=new BarcodeDetector({formats:['ean_13','ean_8','code_128','code_39','upc_a','upc_e']});
+    scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});
+    video.srcObject=scannerStream;
+    await video.play();
+    container.style.display='block';
+    status.style.color='#555';
+    status.textContent='📷 Aponte para o código de barras...';
+    scannerInterval=setInterval(()=>detectarCodigo(video),400);
+  } catch(e){
+    status.style.color='#ef4444';
+    status.textContent='Não foi possível acessar a câmera. Verifique as permissões.';
+  }
+}
+
+async function detectarCodigo(video){
+  if(!barcodeDetector||video.readyState<2) return;
+  try{
+    const codes=await barcodeDetector.detect(video);
+    if(codes.length>0){
+      const code=codes[0].rawValue;
+      pararScanner();
+      document.getElementById('f-barcode').value=code;
+      document.getElementById('scanner-status').style.color='#22c55e';
+      document.getElementById('scanner-status').textContent=`✅ Código lido: ${code}`;
+      buscarPorCodigo(code);
+    }
+  } catch(e){}
+}
+
+function pararScanner(){
+  if(scannerInterval){ clearInterval(scannerInterval); scannerInterval=null; }
+  if(scannerStream){ scannerStream.getTracks().forEach(t=>t.stop()); scannerStream=null; }
+  document.getElementById('scanner-container').style.display='none';
+}
+
+let buscaTimeout=null;
+function buscarPorCodigo(code){
+  if(code.length<8) return;
+  clearTimeout(buscaTimeout);
+  buscaTimeout=setTimeout(async()=>{
+    const status=document.getElementById('scanner-status');
+    status.style.color='#555'; status.textContent='🔍 Buscando produto...';
+    try{
+      const r=await fetch(`https://world.openfoodfacts.org/api/v0/product/${code}.json`);
+      const data=await r.json();
+      if(data.status===1 && data.product){
+        const p=data.product;
+        const nome=p.product_name_pt||p.product_name||p.abbreviated_product_name||'';
+        const cat=p.categories_tags?.some(c=>c.includes('chemical')||c.includes('cleaning'))?'quimico':'alimento';
+        if(nome) document.getElementById('f-nome').value=nome;
+        document.getElementById('f-cat').value=cat;
+        status.style.color='#22c55e';
+        status.textContent=`✅ Produto encontrado: ${nome||'verifique o nome'}`;
+      } else {
+        status.style.color='#f59e0b';
+        status.textContent='Produto não encontrado na base. Preencha o nome manualmente.';
+      }
+    } catch(e){
+      status.style.color='#f59e0b';
+      status.textContent='Sem conexão para buscar. Preencha o nome manualmente.';
+    }
+  }, 600);
+}
+
+init();
+</script>
+</body>
+</html>
